@@ -1,1 +1,177 @@
-<h1>Korea List</h1>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seoul Trip Diary 🇰🇷</title>
+  
+  <!-- Leaflet CSS (Mapa gratuito) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  
+  <style>
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; display: flex; flex-direction: column; height: 100vh; }
+    
+    /* Barra de Filtros */
+    #controls {
+      background: #1e293b; color: white; padding: 12px 20px;
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; z-index: 1000;
+    }
+    #controls h1 { font-size: 1.1rem; margin: 0 15px 0 0; }
+    select, label { font-size: 0.9rem; padding: 6px 10px; border-radius: 6px; border: none; }
+    select { background: #334155; color: white; cursor: pointer; }
+    .legend { margin-left: auto; font-size: 0.85rem; display: flex; gap: 12px; }
+    .dot { height: 10px; width: 10px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+
+    /* Área do Mapa */
+    #map { flex: 1; width: 100%; }
+
+    /* Estilo do Cartão Hover/Popup */
+    .place-card { width: 240px; }
+    .place-card img { width: 100%; height: 130px; object-fit: cover; border-radius: 6px; margin-bottom: 8px; }
+    .place-card h3 { margin: 0 0 2px 0; font-size: 1rem; color: #0f172a; }
+    .place-card .ko { font-size: 0.8rem; color: #64748b; margin-bottom: 6px; }
+    .badge { display: inline-block; padding: 2px 6px; font-size: 0.75rem; border-radius: 4px; background: #e2e8f0; color: #334155; margin-right: 4px; }
+    .visited-box { background: #f0fdf4; border-left: 3px solid #16a34a; padding: 6px; margin-top: 8px; font-size: 0.85rem; }
+    .naver-btn { display: inline-block; margin-top: 8px; padding: 5px 10px; background: #03c75a; color: white; text-decoration: none; border-radius: 4px; font-size: 0.8rem; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <div id="controls">
+    <h1>🇰🇷 Seoul Trip Diary</h1>
+    
+    <select id="filter-status">
+      <option value="all">Status: Todos</option>
+      <option value="visited">✅ Já visitei</option>
+      <option value="todo">📍 Quero ir</option>
+    </select>
+
+    <select id="filter-district">
+      <option value="all">Distrito: Todos</option>
+    </select>
+
+    <select id="filter-category">
+      <option value="all">Categoria: Todas</option>
+    </select>
+
+    <select id="filter-rain">
+      <option value="all">Clima: Qualquer</option>
+      <option value="yes">☔ Bom para chuva</option>
+    </select>
+
+    <div class="legend">
+      <span><span class="dot" style="background:#16a34a;"></span>Visitado</span>
+      <span><span class="dot" style="background:#2563eb;"></span>Planejado</span>
+    </div>
+  </div>
+
+  <div id="map"></div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // 1. Inicializa o mapa centrado em Seul
+    const map = L.map('map').setView([37.5665, 126.9780], 12);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap &copy; CARTO'
+    }).addTo(map);
+
+    let allPlaces = [];
+    let markersLayer = L.layerGroup().addTo(map);
+
+    // 2. Carrega o JSON gerado pelo Databricks
+    fetch('seoul_map.json')
+      .then(res => res.json())
+      .then(data => {
+        allPlaces = data;
+        populateFilters(data);
+        renderMarkers();
+      });
+
+    // Preenche os menus de Distrito e Categoria automaticamente
+    function populateFilters(data) {
+      const districts = [...new Set(data.map(p => p.district_gu).filter(Boolean))].sort();
+      const categories = [...new Set(data.map(p => p.category).filter(Boolean))].sort();
+
+      const distSelect = document.getElementById('filter-district');
+      districts.forEach(d => distSelect.innerHTML += `<option value="${d}">${d}</option>`);
+
+      const catSelect = document.getElementById('filter-category');
+      categories.forEach(c => catSelect.innerHTML += `<option value="${c}">${c}</option>`);
+    }
+
+    // Desenha os pinos no mapa conforme os filtros
+    function renderMarkers() {
+      markersLayer.clearLayers();
+
+      const statusVal = document.getElementById('filter-status').value;
+      const distVal = document.getElementById('filter-district').value;
+      const catVal = document.getElementById('filter-category').value;
+      const rainVal = document.getElementById('filter-rain').value;
+
+      allPlaces.forEach(p => {
+        if (!p.latitude || !p.longitude) return;
+        if (statusVal === 'visited' && !p.is_visited) return;
+        if (statusVal === 'todo' && p.is_visited) return;
+        if (distVal !== 'all' && p.district_gu !== distVal) return;
+        if (catVal !== 'all' && p.category !== catVal) return;
+        if (rainVal === 'yes' && !['yes', 'sim', 'true', '1'].includes(String(p.rain_ok).toLowerCase())) return;
+
+        // Cor diferente para visitado vs não visitado
+        const color = p.is_visited ? '#16a34a' : '#2563eb';
+
+        const marker = L.circleMarker([p.latitude, p.longitude], {
+          radius: p.is_visited ? 9 : 7,
+          fillColor: color,
+          color: '#ffffff',
+          weight: 2,
+          opacity: 1,
+          fillOpacity: 0.9
+        });
+
+        // Monta o cartão com foto (se visitado) e rating
+        const photoHtml = p.is_visited 
+          ? `<img src="images/${p.place_id}.jpg" onerror="this.style.display='none'" alt="${p.name_en}" />` 
+          : '';
+
+        const visitHtml = p.is_visited 
+          ? `<div class="visited-box">
+               <strong>⭐ Nota: ${p.rating || '-'}/5</strong> (${p.visited_date || ''})<br/>
+               <em>"${p.comment || ''}"</em><br/>
+               <small>Gasto: ₩${Number(p.amount_krw).toLocaleString()}</small>
+             </div>` 
+          : '';
+
+        const naverHtml = p.link_naver 
+          ? `<a href="${p.link_naver}" target="_blank" class="naver-btn">Abrir no Naver Map</a>` 
+          : '';
+
+        const cardHtml = `
+          <div class="place-card">
+            ${photoHtml}
+            <h3>${p.name_en}</h3>
+            <div class="ko">${p.name_ko || ''}</div>
+            <div>
+              <span class="badge">${p.district_gu || ''}</span>
+              <span class="badge">${p.category || ''}</span>
+            </div>
+            <p style="font-size:0.85rem; margin:6px 0;">${p.description || ''}</p>
+            ${visitHtml}
+            ${naverHtml}
+          </div>
+        `;
+
+        marker.bindPopup(cardHtml);
+        // Abre automaticamente ao passar o mouse em cima
+        marker.on('mouseover', function () { this.openPopup(); });
+        marker.addTo(markersLayer);
+      });
+    }
+
+    // Atualiza o mapa sempre que mudar um filtro
+    document.querySelectorAll('#controls select').forEach(sel => {
+      sel.addEventListener('change', renderMarkers);
+    });
+  </script>
+</body>
+</html>
