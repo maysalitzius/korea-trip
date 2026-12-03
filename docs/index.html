@@ -141,4 +141,350 @@
       border: none;
       border-radius: 8px;
       font-weight: 600;
-      font-size:
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .btn-apply:hover { background: #1d4ed8; }
+    .btn-reset {
+      flex: 1;
+      padding: 10px;
+      background: #e2e8f0;
+      color: #334155;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .btn-reset:hover { background: #cbd5e1; }
+
+    /* 4. Bottom Results List */
+    .list-box {
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 18px 22px;
+      background: #ffffff;
+    }
+    .list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 10px;
+    }
+    .list-header h3 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .place-item {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 14px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .place-item h4 {
+      margin: 0 0 2px 0;
+      font-size: 1rem;
+    }
+    .place-item .ko-name {
+      font-size: 0.82rem;
+      color: #64748b;
+      margin-bottom: 8px;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .tag {
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      color: #334155;
+      font-weight: 500;
+    }
+    .tag.visited { background: #dcfce7; color: #166534; }
+    .tag.todo { background: #dbeafe; color: #1e40af; }
+    .naver-link {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: #03c75a;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    /* Placeholder pages for future tabs */
+    .placeholder-page {
+      border: 2px dashed #cbd5e1;
+      border-radius: 16px;
+      padding: 60px 20px;
+      text-align: center;
+      color: #64748b;
+    }
+    .hidden { display: none; }
+
+    /* Map Hover Card */
+    .popup-card { width: 210px; }
+    .popup-card img { width: 100%; height: 110px; object-fit: cover; border-radius: 6px; margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Title Box -->
+    <div class="title-box">
+      <h1>title</h1>
+    </div>
+
+    <!-- Navigation Buttons -->
+    <div class="nav-tabs">
+      <button class="tab-btn active" onclick="switchTab('search', this)">search box</button>
+      <button class="tab-btn" onclick="switchTab('visited', this)">visited</button>
+      <button class="tab-btn" onclick="switchTab('analytics', this)">analytics</button>
+    </div>
+
+    <!-- PAGE 1: SEARCH BOX -->
+    <div id="page-search">
+      <div class="middle-grid">
+        <!-- Left: Small Map -->
+        <div class="box-card">
+          <div id="map"></div>
+        </div>
+
+        <!-- Right: Filter Box -->
+        <div class="box-card filter-box">
+          <div>
+            <h2>Filter Places</h2>
+            <div class="filter-fields">
+              <div class="field-group">
+                <label for="filter-keyword">Keyword</label>
+                <input type="text" id="filter-keyword" placeholder="Search by name or description..." />
+              </div>
+
+              <div class="field-group">
+                <label for="filter-status">Status</label>
+                <select id="filter-status">
+                  <option value="all">All Places</option>
+                  <option value="visited">Visited</option>
+                  <option value="todo">To Visit</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label for="filter-district">District (Gu)</label>
+                <select id="filter-district">
+                  <option value="all">All Districts</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label for="filter-category">Category</label>
+                <select id="filter-category">
+                  <option value="all">All Categories</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label for="filter-rain">Rain Friendly</label>
+                <select id="filter-rain">
+                  <option value="all">Any Weather</option>
+                  <option value="yes">Yes (Indoor / Rain OK)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="filter-actions">
+            <button class="btn-apply" onclick="applyFilters()">Apply Filters</button>
+            <button class="btn-reset" onclick="resetFilters()">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom: Filtered Results List -->
+      <div class="list-box">
+        <div class="list-header">
+          <h3>Places List</h3>
+          <span id="results-count" style="font-size: 0.85rem; color: #64748b;">0 places found</span>
+        </div>
+        <div id="results-list" class="results-grid"></div>
+      </div>
+    </div>
+
+    <!-- PAGE 2: VISITED (Future) -->
+    <div id="page-visited" class="placeholder-page hidden">
+      <h2>Visited Places Gallery</h2>
+      <p>Coming soon — this page will showcase your visited spots, photos, and ratings.</p>
+    </div>
+
+    <!-- PAGE 3: ANALYTICS (Future) -->
+    <div id="page-analytics" class="placeholder-page hidden">
+      <h2>Trip Analytics & Spending</h2>
+      <p>Coming soon — charts for KRW spending, district breakdown, and ratings.</p>
+    </div>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // 1. Initialize Map (Esri World Street Map - no API key needed)
+    const map = L.map('map').setView([37.5665, 126.9780], 11);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles &copy; Esri'
+    }).addTo(map);
+
+    let allPlaces = [];
+    let markersLayer = L.layerGroup().addTo(map);
+
+    // 2. Load JSON data
+    fetch('seoul_map.json')
+      .then(res => res.json())
+      .then(data => {
+        allPlaces = data;
+        populateFilters(data);
+        applyFilters();
+      })
+      .catch(err => console.error('Error loading seoul_map.json:', err));
+
+    function populateFilters(data) {
+      const districts = [...new Set(data.map(p => p.district_gu).filter(Boolean))].sort();
+      const categories = [...new Set(data.map(p => p.category).filter(Boolean))].sort();
+
+      const distSelect = document.getElementById('filter-district');
+      districts.forEach(d => distSelect.innerHTML += `<option value="${d}">${d}</option>`);
+
+      const catSelect = document.getElementById('filter-category');
+      categories.forEach(c => catSelect.innerHTML += `<option value="${c}">${c}</option>`);
+    }
+
+    // 3. Apply Filters (Updates both Map and Bottom List)
+    function applyFilters() {
+      const keywordVal = document.getElementById('filter-keyword').value.toLowerCase().trim();
+      const statusVal = document.getElementById('filter-status').value;
+      const distVal = document.getElementById('filter-district').value;
+      const catVal = document.getElementById('filter-category').value;
+      const rainVal = document.getElementById('filter-rain').value;
+
+      const filtered = allPlaces.filter(p => {
+        if (keywordVal) {
+          const text = `${p.name_en || ''} ${p.name_ko || ''} ${p.description || ''}`.toLowerCase();
+          if (!text.includes(keywordVal)) return false;
+        }
+        if (statusVal === 'visited' && !p.is_visited) return false;
+        if (statusVal === 'todo' && p.is_visited) return false;
+        if (distVal !== 'all' && p.district_gu !== distVal) return false;
+        if (catVal !== 'all' && p.category !== catVal) return false;
+        if (rainVal === 'yes' && !['yes', 'sim', 'true', '1'].includes(String(p.rain_ok).toLowerCase())) return false;
+        return true;
+      });
+
+      renderMap(filtered);
+      renderList(filtered);
+    }
+
+    function resetFilters() {
+      document.getElementById('filter-keyword').value = '';
+      document.getElementById('filter-status').value = 'all';
+      document.getElementById('filter-district').value = 'all';
+      document.getElementById('filter-category').value = 'all';
+      document.getElementById('filter-rain').value = 'all';
+      applyFilters();
+    }
+
+    function renderMap(places) {
+      markersLayer.clearLayers();
+      places.forEach(p => {
+        if (!p.latitude || !p.longitude) return;
+
+        const color = p.is_visited ? '#16a34a' : '#2563eb';
+        const marker = L.circleMarker([p.latitude, p.longitude], {
+          radius: p.is_visited ? 8 : 6,
+          fillColor: color,
+          color: '#ffffff',
+          weight: 2,
+          opacity: 1,
+          fillOpacity: 0.9
+        });
+
+        const photoHtml = p.is_visited
+          ? `<img src="images/${p.place_id}.jpg" onerror="this.style.display='none'" alt="${p.name_en}" />`
+          : '';
+
+        const ratingHtml = p.is_visited
+          ? `<div style="margin-top:4px; font-size:0.8rem; color:#15803d;"><strong>⭐ ${p.rating || '-'}/5</strong> — ${p.comment || ''}</div>`
+          : '';
+
+        marker.bindPopup(`
+          <div class="popup-card">
+            ${photoHtml}
+            <strong>${p.name_en}</strong><br/>
+            <span style="font-size:0.8rem; color:#64748b;">${p.district_gu || ''} • ${p.category || ''}</span>
+            ${ratingHtml}
+          </div>
+        `);
+
+        marker.on('mouseover', function () { this.openPopup(); });
+        marker.addTo(markersLayer);
+      });
+    }
+
+    function renderList(places) {
+      const listEl = document.getElementById('results-list');
+      const countEl = document.getElementById('results-count');
+      countEl.textContent = `${places.length} place${places.length === 1 ? '' : 's'} found`;
+
+      if (places.length === 0) {
+        listEl.innerHTML = `<p style="color:#64748b; grid-column: 1 / -1;">No places match the selected filters.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = places.map(p => `
+        <div class="place-item">
+          <div>
+            <h4>${p.name_en}</h4>
+            <div class="ko-name">${p.name_ko || ''}</div>
+            <div class="tags">
+              <span class="tag ${p.is_visited ? 'visited' : 'todo'}">${p.is_visited ? 'Visited' : 'To Visit'}</span>
+              ${p.district_gu ? `<span class="tag">${p.district_gu}</span>` : ''}
+              ${p.category ? `<span class="tag">${p.category}</span>` : ''}
+            </div>
+            <p style="font-size:0.85rem; color:#334155; margin: 6px 0;">${p.description || ''}</p>
+          </div>
+          <div>
+            ${p.is_visited ? `<div style="font-size:0.82rem; color:#166534; margin-top:6px;"><strong>⭐ ${p.rating || '-'}/5</strong> (${p.visited_date || ''})</div>` : ''}
+            ${p.link_naver ? `<a href="${p.link_naver}" target="_blank" class="naver-link">Open in Naver Map →</a>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // 4. Tab Switching Logic
+    function switchTab(tabName, btnEl) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btnEl.classList.add('active');
+
+      document.getElementById('page-search').classList.add('hidden');
+      document.getElementById('page-visited').classList.add('hidden');
+      document.getElementById('page-analytics').classList.add('hidden');
+
+      document.getElementById(`page-${tabName}`).classList.remove('hidden');
+
+      if (tabName === 'search') {
+        setTimeout(() => map.invalidateSize(), 100);
+      }
+    }
+  </script>
+</body>
+</html>
